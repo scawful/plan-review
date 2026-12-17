@@ -545,7 +545,8 @@ ORG non-nil means the buffer holds Org text."
         (let ((inhibit-read-only t))
           (save-restriction
             (widen)
-            (let ((buffer-file-name nil))
+            (let ((buffer-file-name nil)
+                  (buffer-file-truename nil))
               (erase-buffer)
               (insert-file-contents path)))
           (set-visited-file-modtime)
@@ -957,7 +958,8 @@ Single keys work while the buffer is read-only:
               (inhibit-read-only t))
           (save-restriction
             (widen)
-            (let ((buffer-file-name nil))
+            (let ((buffer-file-name nil)
+                  (buffer-file-truename nil))
               (erase-buffer)
               (insert-file-contents file)))
           (set-visited-file-modtime)
