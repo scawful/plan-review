@@ -542,8 +542,13 @@ ORG non-nil means the buffer holds Org text."
       (when (and (not (buffer-modified-p))
                  (file-exists-p path)
                  (not (verify-visited-file-modtime buffer)))
-        (set-visited-file-modtime)
-        (revert-buffer t t t))
+        (let ((inhibit-read-only t))
+          (clear-visited-file-modtime)
+          (save-restriction
+            (widen)
+            (erase-buffer)
+            (insert-file-contents path t))
+          (set-buffer-modified-p nil)))
       (setq plan-review--plan-file (expand-file-name file))
       ;; Emacs marks a buffer read-only when its directory is missing;
       ;; `plan-review--save-sidecar' creates the directory on first save.
@@ -946,9 +951,16 @@ Single keys work while the buffer is read-only:
   (when-let ((buffer (find-buffer-visiting file)))
     (with-current-buffer buffer
       (unless (buffer-modified-p)
-        (let ((review plan-review-mode))
-          (set-visited-file-modtime)
-          (revert-buffer t t t)
+        (let ((review plan-review-mode)
+              (pos (point))
+              (inhibit-read-only t))
+          (clear-visited-file-modtime)
+          (save-restriction
+            (widen)
+            (erase-buffer)
+            (insert-file-contents file t))
+          (set-buffer-modified-p nil)
+          (goto-char (min pos (point-max)))
           (when review
             (setq buffer-read-only t)
             (plan-review-refresh)))))))
