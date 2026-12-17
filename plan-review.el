@@ -1209,13 +1209,23 @@ VERDICT and ROUND describe the review; COMMENTS are its notes."
             (insert "\n" stamp (if (looking-at "[ \t]*$") "\n" "\n\n")))))))))
 
 (defun plan-review--rewrite-file (file function)
-  "Call FUNCTION in a buffer holding FILE's text, then write FILE back."
-  (with-temp-buffer
-    (insert-file-contents file)
-    (let ((coding last-coding-system-used))
-      (funcall function)
-      (let ((coding-system-for-write coding))
-        (write-region nil nil file nil 'silent)))))
+  "Call FUNCTION in a buffer holding FILE's text, then atomically write FILE back."
+  (let* ((target (expand-file-name file))
+         (modes (file-modes target)))
+    (with-temp-buffer
+      (insert-file-contents target)
+      (let ((coding last-coding-system-used))
+        (funcall function)
+        (let ((coding-system-for-write coding)
+              (tmp (make-temp-file (concat target ".tmp-"))))
+          (unwind-protect
+              (progn
+                (write-region nil nil tmp nil 'silent)
+                (when modes
+                  (set-file-modes tmp modes))
+                (rename-file tmp target t))
+            (when (file-exists-p tmp)
+              (ignore-errors (delete-file tmp)))))))))
 
 (defun plan-review--stamp-plan (project file verdict round)
   "Write the review stamp for VERDICT in ROUND into FILE."
